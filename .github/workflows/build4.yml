@@ -52,6 +52,41 @@ jobs:
           set -euo pipefail
           git -C kernel submodule update --init --recursive --remote
 
+      - name: Patch module CRC verification
+        working-directory: kernel
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("kernel/module.c")
+          source = path.read_text()
+
+          pattern = re.compile(
+              r'(?m)(^bad_version:\n'
+              r'[ \t]*pr_warn\("%s: disagrees about version of symbol %s\\n",\n'
+              r'[ \t]*info->name, symname\);\n'
+              r'[ \t]*)return 0;'
+          )
+
+          patched, count = pattern.subn(r'\1return 1;', source)
+
+          if count != 1:
+              raise SystemExit(
+                  f"Expected exactly one CRC failure path, found {count}"
+              )
+
+          path.write_text(patched)
+          print("CRC mismatch return changed to 1.")
+
+          if "module_layout" not in patched:
+              raise SystemExit("module_layout check unexpectedly missing")
+          PY
+
+          git diff --check
+          git diff -- kernel/module.c
       - name: Disable automatic kernel version suffix
         working-directory: kernel
         shell: bash
