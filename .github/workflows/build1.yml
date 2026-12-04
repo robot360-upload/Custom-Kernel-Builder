@@ -11,7 +11,7 @@ jobs:
       - name: Checkout kernel source
         uses: actions/checkout@v4
         with:
-          repository: robot360-upload/android_kernel_samsung_sm6115
+          repository: LineageOS/android_kernel_samsung_sm6115
           ref: lineage-24.0
           fetch-depth: 1
       - name: Install dependencies
