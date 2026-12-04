@@ -1,4 +1,4 @@
-name: Build SM6115 Kernel
+name: Build SM6115 Kernel with ksun
 
 on:
   workflow_dispatch:
