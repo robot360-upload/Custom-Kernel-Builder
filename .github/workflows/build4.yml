@@ -198,7 +198,6 @@ jobs:
             --enable TMPFS_XATTR \
             --enable FW_LOADER \
             --enable FW_LOADER_USER_HELPER \
-            --enable FW_LOADER_COMPRESS \
             --enable NET_NS \
             --enable VETH \
             --enable BRIDGE \
@@ -280,7 +279,7 @@ jobs:
             CGROUP_PIDS CGROUP_CPUACCT \
             DEVTMPFS OVERLAY_FS \
             TMPFS_POSIX_ACL TMPFS_XATTR \
-            FW_LOADER FW_LOADER_USER_HELPER FW_LOADER_COMPRESS \
+            FW_LOADER FW_LOADER_USER_HELPER \
             NET_NS VETH BRIDGE NETFILTER BRIDGE_NETFILTER \
             NETFILTER_ADVANCED NF_CONNTRACK \
             IP_NF_IPTABLES IP_NF_FILTER NF_NAT NF_TABLES \
