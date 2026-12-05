@@ -148,7 +148,6 @@ jobs:
           set -euo pipefail
           git diff --check
 
-      
       - name: Configure kernel
         working-directory: kernel
         run: |
@@ -161,161 +160,38 @@ jobs:
           export HOSTCC=clang
           export HOSTCXX=clang++
 
-          # Generate base configuration
           make O=out vendor/bengal-perf_defconfig
-          
-          # Merge GTA4L device configuration
+
           scripts/kconfig/merge_config.sh \
             -m -O out \
             out/.config \
             arch/arm64/configs/vendor/gta4l-common.config
 
-          # Enable DroidSpaces configurations
-          scripts/config --file out/.config \
-            --enable SYSCTL \
-            --enable SYSVIPC \
-            --enable POSIX_MQUEUE \
-            --enable NAMESPACES \
-            --enable PID_NS \
-            --enable UTS_NS \
-            --enable IPC_NS \
-            --enable SECCOMP \
-            --enable SECCOMP_FILTER \
-            --enable CGROUPS \
-            --enable CGROUP_DEVICE \
-            --enable CGROUP_SCHED \
-            --enable FAIR_GROUP_SCHED \
-            --enable CGROUP_FREEZER \
-            --enable CGROUP_NET_PRIO \
-            --enable MEMCG \
-            --enable MEMCG_SWAP \
-            --enable CFS_BANDWIDTH \
-            --enable CGROUP_PIDS \
-            --enable CGROUP_CPUACCT \
-            --enable DEVTMPFS \
-            --enable OVERLAY_FS \
-            --enable TMPFS_POSIX_ACL \
-            --enable TMPFS_XATTR \
-            --enable FW_LOADER \
-            --enable FW_LOADER_USER_HELPER \
-            --enable NET_NS \
-            --enable VETH \
-            --enable BRIDGE \
-            --enable NETFILTER \
-            --enable BRIDGE_NETFILTER \
-            --enable NETFILTER_ADVANCED \
-            --enable NF_CONNTRACK \
-            --enable IP_NF_IPTABLES \
-            --enable IP_NF_FILTER \
-            --enable NF_NAT \
-            --enable NF_TABLES \
-            --enable IP_NF_TARGET_MASQUERADE \
-            --enable NETFILTER_XT_TARGET_MASQUERADE \
-            --enable NETFILTER_XT_TARGET_TCPMSS \
-            --enable NETFILTER_XT_MATCH_ADDRTYPE \
-            --enable NF_CONNTRACK_NETLINK \
-            --enable NF_NAT_REDIRECT \
-            --enable IP_ADVANCED_ROUTER \
-            --enable IP_MULTIPLE_TABLES \
-            --enable NF_CONNTRACK_IPV4 \
-            --enable NF_NAT_IPV4 \
-            --enable IP_NF_NAT \
-            --enable IPV6 \
-            --enable IPV6_MULTIPLE_TABLES \
-            --enable IP6_NF_IPTABLES \
-            --enable IP6_NF_FILTER \
-            --enable IP6_NF_MANGLE \
-            --enable IP6_NF_NAT \
-            --enable IP6_NF_TARGET_MASQUERADE \
-            --enable NF_CONNTRACK_IPV6 \
-            --enable NF_NAT_IPV6 \
-            --enable MACVLAN \
-            --disable ANDROID_PARANOID_NETWORK \
-            --enable USER_NS
-
-          # Set kernel build options
           scripts/config --file out/.config \
             --enable MODVERSIONS \
             --set-str LOCALVERSION "-perf-gcbd2ed85b026" \
             --disable LOCALVERSION_AUTO
 
-          # Resolve dependencies
           make O=out olddefconfig
 
-          echo "=== Final KSU/SUSFS configuration ==="
+          echo "=== Final kernel configuration ==="
+          grep -E '^CONFIG_(KSU|KSU_SUSFS|KSU_SUSFS_SUS_PATH|KSU_SUSFS_SUS_MOUNT|KSU_SUSFS_SUS_KSTAT|KSU_SUSFS_SPOOF_UNAME|KSU_SUSFS_ENABLE_LOG|KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS|KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG|KSU_SUSFS_OPEN_REDIRECT|KSU_SUSFS_SUS_MAP|MODVERSIONS|LOCALVERSION|LOCALVERSION_AUTO)=' out/.config
 
-          grep -E '^CONFIG_(KSU|KSU_SUSFS|KSU_SUSFS_SUS_PATH|KSU_SUSFS_SUS_MOUNT|KSU_SUSFS_SUS_KSTAT|KSU_SUSFS_SPOOF_UNAME|KSU_SUSFS_ENABLE_LOG|KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS|KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG|KSU_SUSFS_OPEN_REDIRECT|KSU_SUSFS_SUS_MAP)=' out/.config
-
-          # Verify KSU/SUSFS
-          for config in \
-            KSU \
-            KSU_SUSFS \
-            KSU_SUSFS_SUS_PATH \
-            KSU_SUSFS_SUS_MOUNT \
-            KSU_SUSFS_SUS_KSTAT \
-            KSU_SUSFS_SPOOF_UNAME \
-            KSU_SUSFS_ENABLE_LOG \
-            KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
-            KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
-            KSU_SUSFS_OPEN_REDIRECT \
-            KSU_SUSFS_SUS_MAP
-          do
-            grep -q "^CONFIG_${config}=y$" out/.config || {
-              echo "ERROR: CONFIG_${config} is not enabled"
-              exit 1
-            }
-          done
-
-          echo "=== Final DroidSpaces configuration ==="
-
-          # Verify DroidSpaces options
-          for config in \
-            SYSCTL SYSVIPC POSIX_MQUEUE \
-            NAMESPACES PID_NS UTS_NS IPC_NS \
-            SECCOMP SECCOMP_FILTER \
-            CGROUPS CGROUP_DEVICE CGROUP_SCHED \
-            FAIR_GROUP_SCHED CGROUP_FREEZER CGROUP_NET_PRIO \
-            MEMCG MEMCG_SWAP CFS_BANDWIDTH \
-            CGROUP_PIDS CGROUP_CPUACCT \
-            DEVTMPFS OVERLAY_FS \
-            TMPFS_POSIX_ACL TMPFS_XATTR \
-            FW_LOADER FW_LOADER_USER_HELPER \
-            NET_NS VETH BRIDGE NETFILTER BRIDGE_NETFILTER \
-            NETFILTER_ADVANCED NF_CONNTRACK \
-            IP_NF_IPTABLES IP_NF_FILTER NF_NAT NF_TABLES \
-            IP_NF_TARGET_MASQUERADE \
-            NETFILTER_XT_TARGET_MASQUERADE \
-            NETFILTER_XT_TARGET_TCPMSS \
-            NETFILTER_XT_MATCH_ADDRTYPE \
-            NF_CONNTRACK_NETLINK NF_NAT_REDIRECT \
-            IP_ADVANCED_ROUTER IP_MULTIPLE_TABLES \
-            NF_CONNTRACK_IPV4 NF_NAT_IPV4 IP_NF_NAT \
-            IPV6 IPV6_MULTIPLE_TABLES \
-            IP6_NF_IPTABLES IP6_NF_FILTER \
-            IP6_NF_MANGLE IP6_NF_NAT \
-            IP6_NF_TARGET_MASQUERADE \
-            NF_CONNTRACK_IPV6 NF_NAT_IPV6 \
-            MACVLAN USER_NS
-          do
-            grep -q "^CONFIG_${config}=y$" out/.config || {
-              echo "ERROR: CONFIG_${config} is not enabled"
-              exit 1
-            }
-          done
-
-          # Verify disabled Android network restriction
-          grep -q '^# CONFIG_ANDROID_PARANOID_NETWORK is not set$' out/.config
-
-          echo "=== Final build configuration ==="
-
-          grep -E '^CONFIG_(MODVERSIONS|LOCALVERSION)=' out/.config
+          grep -q '^CONFIG_KSU=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS_SUS_PATH=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS_SUS_MOUNT=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS_SUS_KSTAT=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS_SPOOF_UNAME=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS_ENABLE_LOG=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS_OPEN_REDIRECT=y$' out/.config
+          grep -q '^CONFIG_KSU_SUSFS_SUS_MAP=y$' out/.config
 
           grep -q '^CONFIG_MODVERSIONS=y$' out/.config
           grep -q '^CONFIG_LOCALVERSION="-perf-gcbd2ed85b026"$' out/.config
           grep -q '^# CONFIG_LOCALVERSION_AUTO is not set$' out/.config
-
-          echo "All KSU, SUSFS, DroidSpaces and build configuration checks passed."
-
 
       - name: Build uncompressed Image
         working-directory: kernel
